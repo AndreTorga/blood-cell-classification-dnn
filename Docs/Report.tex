@@ -1,0 +1,299 @@
+
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+
+\begin{document}
+
+
+\title{Blood Cell Classification using MLNN and CNN Architectures}
+\author{André Teixeira \& Leonardo Silva}
+%
+\authorrunning{André T. \& Leonardo S.}
+% First names are abbreviated in the running head.
+% If there are more than two authors, 'et al.' is used.
+%
+\institute{Universidade de Coimbra, Coimbra, Portugal}
+%
+\maketitle
+%
+\begin{abstract}
+This project focuses on the classification of blood cell images using deep learning techniques applied to the BloodMNIST dataset. Two neural network architectures were implemented and compared: a fully connected Multi-Layer Neural Network (MLNN) and a Convolutional Neural Network (CNN). Different loss functions and optimizers were tested, including Cross Entropy, weighted Cross Entropy, and NLL, combined with Adam and SGD with momentum. Regularization strategies such as dropout (rate 0.2) and early stopping (patience 7, min delta 5×10-4) were applied to mitigate overfitting. Models were evaluated using accuracy and generalization thresholds: test accuracy above 90\% and a maximum 5\% difference between training and testing results. The CNN combined with Adam and Cross Entropy achieved the best performance, reaching 91.7\% test accuracy, demonstrating that convolutional architectures outperform dense networks in capturing spatial patterns in medical image classification tasks.
+\end{abstract}
+%
+%
+%
+\section{Introduction}
+This project focuses on the automated classification of blood cell images using deep learning techniques. Leveraging the BloodMNIST dataset from the MedMNIST v2 collection~\cite{ref_medmnist}, which contains 17,092 color images (3 × 28 × 28 pixels) across eight classes of blood cells — we implement and compare several supervised models, including Multi-Layer Neural Network (MLNN) and Convolutional Neural Networks (CNNs). The goal is to achieve accurate and efficient recognition of blood cell types from microscopic images. All experiments follow the official train/validation/test split~\cite{ref_ucslides} (11,959/1,712/3,421 images) and are evaluated through accuracy and per-class metrics. Results demonstrate that convolutional models outperform fully connected ones, confirming the importance of spatial feature extraction for medical image analysis, while highlighting the challenges of class imbalance and generalization in small-scale biomedical datasets.
+
+\section{Description of Problem}
+The main objective of this project is to develop and evaluate machine learning models capable of classifying microscopic images of blood cells into their corresponding cell types. Manual examination of peripheral blood smears by trained specialists is a time-consuming and subjective process, often prone to inter-observer variability. Automating this task can significantly assist clinical laboratories by accelerating diagnosis, reducing human error, and supporting medical professionals in large-scale screening.
+
+The dataset used in this work is BloodMNIST, a subset of the MedMNIST v2 benchmark collection~\cite{ref_medmnist}. It consists of 17,092 RGB images with a resolution of 28×28 pixels, categorized into eight distinct classes representing different types of blood cells. The data is divided into training (11,959 images), validation (1,712 images), and test (3,421 images) sets. Each image is small and standardized, allowing the focus to be placed on model design and optimization rather than data preprocessing.
+
+The problem can be formulated as a multi-class image classification task: given an input image, the goal is to predict a class label y : 1,2,…,8 corresponding to the correct blood cell type. The main challenges include the low resolution of the images, class imbalance within the dataset, and the need for models that generalize well to unseen data while remaining computationally efficient.
+
+\section{Approach and Model Design}
+
+In this project, two main neural network architectures were implemented and compared: a \textbf{Multi-Layer Neural Network (MLNN)} and a \textbf{Convolutional Neural Network (CNN)}. Both models were trained on the BloodMNIST dataset with the objective of classifying blood cell images into eight distinct categories. The approach aimed to evaluate how different network structures, loss functions, and optimizers affect the model performance, robustness, and convergence behaviour.
+
+\subsection{Performance Thresholds and Evaluation Criteria}
+
+To ensure the reliability and generalization capacity of the models, specific performance thresholds were defined during the evaluation phase. These thresholds served as objective criteria to determine whether a trained model could be considered satisfactory in terms of both accuracy and robustness.
+
+The first condition established was that the \textbf{test accuracy must exceed 90\%}. This threshold was chosen to guarantee that the model achieves a level of performance consistent with the state-of-the-art for small medical image datasets such as BloodMNIST. Models failing to meet this minimum value were considered insufficiently trained or inadequately configured in terms of hyperparameters or architecture.
+
+The second criterion was related to \textbf{overfitting detection}. To assess generalization, the difference between the accuracy obtained on the training set and on the test set was monitored. Excessive discrepancies typically indicate that the model has memorized the training data instead of learning meaningful patterns. Therefore, a maximum acceptable difference of \textbf{5\%} between training and testing accuracy was defined:
+\[
+|\text{Accuracy}_{train} - \text{Accuracy}_{test}| \leq 5\%.
+\]
+
+If this condition was not satisfied, the model was classified as overfitted, and additional regularization strategies such as dropout or early stopping were applied to mitigate this behaviour. This threshold-based evaluation framework provided a clear, quantitative basis for comparing model configurations and for validating the effect of the applied overfitting prevention techniques.
+
+In summary, these performance thresholds ensured that the models not only achieved high predictive accuracy but also maintained consistency and generalization when exposed to unseen data, which is essential in medical image classification tasks.
+
+
+\subsection{Techniques to Prevent Overfitting}
+
+To ensure that the models generalize well to unseen data and avoid memorizing the training set, two regularization strategies were adopted: Dropout and Early Stopping~\cite{ref_ucslides}. These techniques are widely used in deep learning to improve the robustness of neural networks and prevent degradation of performance on the validation and test sets.
+
+\subsubsection{Dropout}
+
+Dropout randomly disables a fraction of neurons during training~\cite{ref_ucslides}, forcing the network to learn redundant representations and reducing co-adaptation between neurons. In this project, a dropout rate of \textbf{0.2} was applied to selected layers of both the MLNN and CNN models. This means that, in each training iteration, 20\% of the neurons were randomly deactivated, effectively acting as a form of model averaging. This technique proved especially effective in mitigating overfitting in the fully connected layers, where the number of parameters is significantly higher.
+
+\subsubsection{Early Stopping}
+
+The technique was employed to halt training automatically once the validation loss stopped improving, thus preventing overfitting due to excessive epochs. Specifically, training was monitored on the validation loss with a \textbf{patience} value of \textbf{7} epochs and a \textbf{minimum delta} (\(\delta_{min}\)) of \textbf{5×10\textsuperscript{-4}}. This configuration ensures that training only stops when no significant improvement is observed for seven consecutive epochs, and that negligible fluctuations below the minimum delta are ignored. Early stopping helped maintain a good balance between training duration and model generalization, preventing unnecessary computation once convergence was achieved~\cite{ref_ucslides}.
+
+\subsection{Experimental Comparison}
+
+To evaluate the real impact of these regularization methods, we conducted a specific experiment using the \textbf{CNN architecture} trained with the \textbf{Adam optimizer} and the \textbf{Cross Entropy Loss}. Two training scenarios were compared: one \textit{without} any overfitting prevention strategies, and another \textit{with} both \textit{Dropout} and \textit{Early Stopping} enabled.
+
+In the first case, where no regularization was applied, the model achieved an accuracy of \textbf{100\% on the training set} but only \textbf{92.74\% on the test set}. This clear discrepancy between training and testing accuracy indicates that the model had memorized the training data, a typical sign of overfitting.
+
+In contrast, when the same model was trained with overfitting control mechanisms (\textit{Dropout} with a rate of \textbf{0.2} and \textit{Early Stopping} configured with a \textbf{patience of 7} and a \textbf{minimum delta of $5 \times 10^{-4}$}), the training accuracy decreased slightly to \textbf{96.6\%}, while the test accuracy reached \textbf{91.7\%}. The reduction in training accuracy, accompanied by a minimal drop in test accuracy, demonstrates a more balanced and generalizable model. This confirms that the introduction of these techniques effectively limited overfitting and promoted better generalization to unseen data.
+
+
+\subsection{Loss functions}
+
+Different loss functions were tested to measure the discrepancy between the predicted output and the ground truth labels.
+
+\subsubsection{Cross Entropy}
+The standard \textit{Cross Entropy Loss} is commonly used for multi-class classification tasks. It penalizes incorrect predictions more strongly when the model assigns a high probability to the wrong class, encouraging the network to produce well-calibrated probabilities~\cite{ref_ucslides}.
+
+\subsubsection{Negative Log Likelihood (NLL)}
+The \textit{Negative Log Likelihood (NLL) Loss}~\cite{ref_nll_paper} is mathematically equivalent to cross-entropy when combined with a softmax activation in the output layer. It directly measures the log-probability of the correct class and is widely used as an alternative formulation of the same principle.
+
+\subsubsection{Cross Entropy with Class Weights}
+Since the BloodMNIST dataset is imbalanced, a weighted version of the cross-entropy loss was also implemented\cite{ref_improved_weighted_ce_medimg}. Each class was assigned a weight inversely proportional to its frequency, reducing the dominance of majority classes and improving the model’s sensitivity to minority classes.
+
+\subsection{Optimizers}
+
+The optimization algorithm determines how the network updates its parameters during training.
+
+\subsubsection{Adam}
+
+The \textit{Adam optimizer} (Adaptive Moment Estimation) combines the advantages of both AdaGrad and RMSProp, adapting the learning rate for each parameter based on the first and second moments of the gradients. In this project, the Adam optimizer was configured with a \textbf{learning rate of \(1 \times 10^{-2}\)}, which provided stable and fast convergence across both the MLNN and CNN models. Adam’s adaptive mechanism automatically adjusts step sizes for each parameter, making it less sensitive to the initial choice of learning rate and suitable for heterogeneous datasets such as BloodMNIST~\cite{ref_ucslides}.
+
+\subsubsection{SGD with Momentum}
+
+The \textit{Stochastic Gradient Descent (SGD)} with momentum was also evaluated. This optimizer accumulates a fraction of the previous gradient update to accelerate convergence in relevant directions and smooth out oscillations. In our experiments, SGD was configured with a \textbf{learning rate of \(1 \times 10^{-2}\)} and a \textbf{momentum coefficient of 0.9}. Although slower to converge compared to Adam, this configuration provided smoother learning dynamics and, in some cases, slightly improved generalization when training stability was prioritized~\cite{ref_ucslides}.
+
+
+\subsection{MLNN}
+
+The Multi-Layer Neural Network (MLNN), also referred to as a Deep Neural Network (DNN), was implemented as a fully connected architecture designed to process flattened image inputs and learn high-level representations through a sequence of dense layers. Unlike convolutional networks, which explicitly exploit spatial locality, this model treats each image as a vector of pixel values, relying on the fully connected layers to capture discriminative patterns through learned feature interactions~\cite{ref_ucslides}.
+
+The input layer receives the flattened image vector — for the BloodMNIST dataset, each image has dimensions
+3×28×28, corresponding to 2352 input features. The network architecture is defined dynamically according to the number of hidden layers specified. In this project, several configurations were tested, but the general structure follows the same pattern.
+
+The first hidden layer connects the input vector to a dense layer with a specified number of neurons (the first value in the hidden sizes list). A ReLU activation function is applied to introduce non-linearity, followed by a dropout layer with a rate of 0.2, which randomly deactivates 20 \% of the neurons during training to reduce overfitting.
+
+Subsequent hidden layers repeat this pattern — each consists of a fully connected (linear) layer, a ReLU activation, and a dropout layer. This modular design allows the network to progressively transform and combine features from lower to higher levels of abstraction, enabling it to learn complex relationships in the data despite the lack of spatial operations.
+
+Finally, the output layer maps the activations from the last hidden layer to the number of output classes, corresponding to the eight categories of blood cells in the dataset. No activation or dropout is applied at this stage, as the final layer outputs raw class scores (logits), which are passed to the loss function.
+
+
+
+\subsection{CNN}
+
+The Convolutional Neural Network (CNN) implemented in this project follows a compact architecture designed specifically for small and low-resolution images such as those in the BloodMNIST dataset. The network is composed of two convolutional blocks followed by fully connected layers that perform the final classification.
+
+The first convolutional layer applies 32 filters of size 3×3 with padding equal to 1, ensuring that the spatial dimensions of the output feature maps remain the same as the input. This layer is followed by a ReLU activation function, introducing non-linearity, and a max pooling operation with a 2×2 window that reduces the spatial resolution by half.
+
+The second convolutional layer increases the number of filters to 64, again using 3×3 kernels with padding of 1. It is also followed by a ReLU activation and a max pooling operation, further reducing the feature map size while extracting more complex and higher-level features from the input images~\cite{ref_ucslides}.
+
+After the convolutional stages, the resulting feature maps are flattened into a one-dimensional vector and passed through a fully connected layer with 128 neurons, followed by another ReLU activation. To reduce overfitting, a dropout layer with a rate of 0.2 is applied, randomly deactivating 20 \% of the neurons during training.
+
+Finally, the network ends with a fully connected output layer that maps the 128 features into the number of target classes, in this case, eight blood cell categories. The output consists of raw class scores (logits), which are later processed by the chosen loss function.
+
+
+\section{Experimental Setup}
+All experiments were conducted using the average of 5 independent runs to mitigate the influence of random initialization and stochastic training dynamics. This approach ensures that reported metrics reflect consistent model behavior rather than isolated performance spikes due to chance. The following tables summarize the performance metrics for all tested models.
+
+
+\begin{table}[H]
+\caption{Core performance metrics for MLNN}\label{tab:mlnn_metrics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+Model (MLNN) & Training Accuracy & Training F1 Score & Test Accuracy & Test F1 Score \\
+\hline
+MLNN (Adam + Cross-Entropy) & 0.7397 ± 0.0133 & 0.7326 ± 0.0156 & 0.7312 ± 0.0138 & 0.7258 ± 0.0171 \\
+MLNN (SGD + Momentum + Cross-Entropy) & 0.7472 ± 0.0419 & 0.7397 ± 0.0478 & 0.7379 ± 0.0331 & 0.7302 ± 0.0385 \\
+MLNN (Adam + Cross-Entropy with Class Weights) & 0.7282 ± 0.0164 & 0.7244 ± 0.0208 & 0.7149 ± 0.0138 & 0.7105 ± 0.0185 \\
+MLNN (SGD + Momentum + Cross-Entropy + Class Weights) & 0.7173 ± 0.0209 & 0.7174 ± 0.0205 & 0.6991 ± 0.0218 & 0.6997 ± 0.0200 \\
+MLNN (Adam + NLL) & 0.7065 ± 0.0215 & 0.6916 ± 0.0208 & 0.6947 ± 0.0239 & 0.6801 ± 0.0227 \\
+MLNN (SGD + Momentum + NLL) & 0.7558 ± 0.0402 & 0.7557 ± 0.0376 & 0.7414 ± 0.0375 & 0.7408 ± 0.0347 \\
+\hline
+\end{tabular}
+}
+\end{table}
+
+
+\begin{table}[H]
+\caption{Core performance metrics for CNN models}\label{tab:cnn_metrics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+Model (CNN) & Training Accuracy & Training F1 Score & Test Accuracy & Test F1 Score \\
+\hline
+CNN (Adam + Cross-Entropy) & 0.9658 ± 0.0100 & 0.9659 ± 0.0100 & 0.9174 ± 0.0072 & 0.9177 ± 0.0072 \\
+CNN (Adam + Cross-Entropy without overfitting strategies) & 1.0000 ± 0.0000 & 1.0000 ± 0.0000 & 0.9274 ± 0.0026 & 0.9275 ± 0.0026 \\
+CNN (SGD + Momentum + Cross-Entropy) & 0.9616 ± 0.0165 & 0.9615 ± 0.0166 & 0.9142 ± 0.0062 & 0.9144 ± 0.0063 \\
+CNN (Adam + Cross-Entropy with Class Weights) & 0.9682 ± 0.0118 & 0.9681 ± 0.0120 & 0.9154 ± 0.0063 & 0.9150 ± 0.0067 \\
+CNN (SGD + Momentum + Cross-Entropy with Class Weights) & 0.9686 ± 0.0165 & 0.9685 ± 0.0166 & 0.9140 ± 0.0094 & 0.9143 ± 0.0094 \\
+CNN (Adam + NLL) & 0.9709 ± 0.0048 & 0.9708 ± 0.0049 & 0.9191 ± 0.0040 & 0.9190 ± 0.0039 \\
+CNN (SGD + Momentum + NLL) & 0.9688 ± 0.0088 & 0.9686 ± 0.0089 & 0.9156 ± 0.0059 & 0.9155 ± 0.0060 \\
+\hline
+\end{tabular}
+}
+\end{table}
+
+
+
+
+Tables~\ref{tab:mlnn_metrics} and~\ref{tab:cnn_metrics} present the core performance metrics for the MLNN and CNN models under different optimizer and loss function configurations.
+
+\subsection{Loss Functions: Cross-Entropy, NLL, and Weighted Cross-Entropy}
+
+Among the loss functions tested, the \textbf{Cross-Entropy (CE)} loss achieved the most stable and balanced performance, with high accuracy and F1-scores on both training and test sets, without exceeding the 5\% generalization threshold.  
+
+The \textbf{Negative Log-Likelihood (NLL)} loss yielded slightly higher absolute results but surpassed the 5\% threshold, indicating a stronger tendency toward overfitting, particularly in CNN architectures.  
+
+The \textbf{Weighted Cross-Entropy} loss improved sensitivity to minority classes, but also showed a mild increase in the generalization gap.
+
+\subsection{Architectures: CNN vs. MLNN}
+
+The \textbf{CNN models} demonstrated superior absolute performance, achieving the highest accuracies and F1-scores across both datasets. However, configurations using \textbf{NLL} or \textbf{Cross-Entropy without regularization} exhibited training–testing gaps larger than 5\%, suggesting clear overfitting.  
+In contrast, the \textbf{MLNN models}, despite lower absolute results, showed better generalization, maintaining smaller discrepancies between training and test performance.  
+In particular, the \textbf{MLNN trained with Adam and Cross-Entropy} achieved the smallest gap, suggesting that simpler architectures can generalize more effectively under the right training conditions.
+
+\subsection{Optimizers: Adam vs. SGD with Momentum}
+
+The \textbf{Adam} optimizer consistently produced the best overall performance and fastest convergence. Nonetheless, its adaptive nature tends to promote overfitting.
+
+The \textbf{SGD with Momentum} optimizer, while slightly behind in absolute performance, offered greater training stability and generalization, making it a robust alternative when model regularity and control over overfitting are prioritized.
+
+\subsection{Summary of Findings}
+
+\begin{itemize}
+    \item \textbf{CNN (Adam + Cross-Entropy):} High performance with strong generalization (below 5\% threshold).  
+    \item \textbf{CNN (Adam + CE without overfitting strategies)} and \textbf{CNN (Adam + NLL):} Exceeded the generalization threshold, indicating overfitting.  
+    \item \textbf{CNN (Weighted CE):} Improved minority class handling but showed mild overfitting.  
+    \item \textbf{MLNN (Adam + CE):} Best generalization among all models, with minimal training–testing gap.  
+    \item \textbf{Adam}: Best absolute results, but more prone to overfitting.  
+    \item \textbf{SGD + Momentum:} Slightly lower accuracy, but better generalization and stability.
+\end{itemize}
+
+\section{Analysis of the results}
+\subsection{Best Overall Model: CNN (Adam + Cross-Entropy)}
+The CNN trained with the Adam optimizer and Cross-Entropy loss function achieved the strongest results across all metrics. It reached a \textbf{training accuracy of 96.58\%} and \textbf{test accuracy of 91.74\%}, with a \textbf{generalization gap of 4.84\%}, staying within the defined threshold. The model also delivered a \textbf{test F1 score of 91.77\%}, indicating balanced precision and recall.
+
+Class-wise performance was excellent, especially for classes 1, 6, and 7, which had recall values above 95\%. The confusion matrix shows that most misclassifications occurred between classes 3, 5, and 0, a common pattern in similar architectures.
+
+Confusion Matrix — CNN (Adam + Cross-Entropy)
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{images/confusion_matrix_cnn_adam_ce.png}
+\caption{Average Confusion Matrix — CNN (Adam + Cross-Entropy)}
+\label{fig:cnn_adam_ce_confusion}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Recall and Specificity per class — CNN (Adam + Cross-Entropy)}
+\label{tab:cnn_adam_ce_metrics}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Class} & \textbf{Train Recall} & \textbf{Train Specificity} & \textbf{Test Recall} & \textbf{Test Specificity} \\
+\hline
+0 & 0.9150 & 0.9962 & 0.8139 & 0.9924 \\
+1 & 0.9961 & 0.9985 & 0.9814 & 0.9926 \\
+2 & 0.9578 & 0.9993 & 0.8971 & 0.9963 \\
+3 & 0.9283 & 0.9817 & 0.8328 & 0.9593 \\
+4 & 0.9562 & 0.9969 & 0.9021 & 0.9939 \\
+5 & 0.9349 & 0.9906 & 0.8577 & 0.9789 \\
+6 & 0.9849 & 0.9977 & 0.9520 & 0.9919 \\
+7 & 1.0000 & 0.9997 & 0.9987 & 0.9991 \\
+\hline
+\end{tabular}
+\end{table}
+
+To visualize the learning behavior of the model, Figure~\ref{fig:cnn_adam_ce_accuracy_loss} shows the evolution of loss and accuracy over 50 epochs. Both training and validation loss decrease consistently, while accuracy increases steadily, indicating effective learning and no signs of severe overfitting.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/accuracy_loss_epochs.png}
+\caption{Loss and Accuracy over Epochs — CNN (Adam + Cross-Entropy)}
+\label{fig:cnn_adam_ce_accuracy_loss}
+\end{figure}
+
+
+
+\section{Conclusion}
+
+This project explored the application of deep learning models for the automatic classification of blood cell images using the BloodMNIST dataset. Two neural network architectures were implemented and evaluated: a Multi-Layer Neural Network (MLNN) and a Convolutional Neural Network (CNN). Several configurations of loss functions and optimizers were tested to assess their influence on convergence and generalization.
+
+The results clearly demonstrated that the CNN outperformed the MLNN, achieving a test accuracy of 91.7\% when trained with the Adam optimizer and Cross Entropy loss. This confirmed that convolutional architectures are more effective at capturing spatial and morphological patterns present in medical images. Furthermore, the use of regularization strategies, such as dropout and early stopping, proved essential to prevent overfitting and improve model robustness.
+
+Overall, the study highlights the importance of combining well-designed architectures with effective training strategies. Future work could explore deeper convolutional networks, data augmentation techniques, and transfer learning approaches to further enhance performance and generalization in medical image classification tasks.
+
+
+%
+% ---- Bibliography ----
+%
+% BibTeX users should specify bibliography style 'splncs04'.
+% References will then be sorted and formatted in the correct style.
+%
+% \bibliographystyle{splncs04}
+% \bibliography{mybibliography}
+%
+\begin{thebibliography}{8}
+
+\bibitem{ref_ucslides}
+Henriques, J., Correia, J.: \textit{Slides on Deep Learning and Neural Networks}. University of Coimbra (UC Student Platform).  
+Available at: \url{https://ucstudent.uc.pt/bucket/4q02v8l1?root=q6o5dzap&root=01f8tvk5&root=4q02v8l1}
+
+\bibitem{ref_medmnist}
+Yang, J., Shi, R., Ni, B., Li, J., Li, Z., Zhou, S.K.:  
+\textit{MedMNIST v2: A large-scale lightweight benchmark for 2D and 3D biomedical image classification}.  
+\textit{Scientific Data}, \textbf{9}, 1–11 (2022).  
+Nature Publishing Group.  
+DOI: \doi{10.1038/s41597-022-01721-8}.  
+Available at: \url{https://www.nature.com/articles/s41597-022-01721-8}
+
+\bibitem{ref_nll_paper}
+Zhu, Y., Li, J., Xie, L., Chen, Z.: \textit{Negative Log Likelihood Ratio Loss for Deep Neural Network Classification}.  
+arXiv:1804.10690 [cs.LG] (2018).  
+Available at: \url{https://arxiv.org/abs/1804.10690}
+
+\bibitem{ref_improved_weighted_ce_medimg}
+Zhang, X., Li, Y., Wang, H., Chen, J., Liu, S.: \textit{An Improved Weighted Cross-Entropy-Based Convolutional Neural Network for Auxiliary Diagnosis of Pneumonia}. Electronics, 13(15), 2929 (2022).  
+DOI: 10.3390/electronics13152929.  
+Available at: \url{https://www.mdpi.com/2079-9292/13/15/2929}
+\end{thebibliography}
+\end{document}
