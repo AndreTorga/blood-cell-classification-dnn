@@ -35,6 +35,6 @@ The report is availble [here](Docs/Report.pdf).
 
 ## Authors
 MSc Students
-André Teixeira
-Leonardo Silva
+- André Teixeira
+- Leonardo Silva
 
