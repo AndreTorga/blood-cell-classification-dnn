@@ -21,7 +21,7 @@ Each model was trained using different configurations:
   - `Cross-Entropy with Class Weights`: Improves recall for minority classes.
   - `Negative Log-Likelihood (NLL)`: Alternative formulation, competitive in CNNs.
 
-### 🛠️ Tools and Libraries
+## Tools and Libraries
 
 - Python 3.10+
 - PyTorch
@@ -32,4 +32,9 @@ Each model was trained using different configurations:
 - Jupyter Notebooks (for exploratory analysis)
 
 The report is availble [here](Docs/Report.pdf).
+
+## Authors
+MSc Students
+André Teixeira
+Leonardo Silva
 
