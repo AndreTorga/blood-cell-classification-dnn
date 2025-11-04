@@ -25,7 +25,7 @@ Each model was trained using different configurations:
 
 - Python 3.10+
 - PyTorch
-- NumPy / Pandas
+- NumPy
 - Matplotlib / Seaborn
 - Scikit-learn
 - LaTeX (for report generation)
